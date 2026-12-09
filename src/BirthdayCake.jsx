@@ -65,13 +65,17 @@ function playBirthdayChime() {
     osc.start(start);
     osc.stop(stop + 0.05);
   });
+
+  const melodyEndBeat = notes.reduce((latest, [, beat, duration]) => Math.max(latest, beat + duration), 0);
+  return Math.ceil((baseTime - ctx.currentTime + melodyEndBeat * beatSec + 0.4) * 1000);
 }
 
 export default function BirthdayCake({
   candleCount = 6,
   recipientName = "Kaju katli",
   onContinue,
-  onBack
+  onBack,
+  onAudioPriorityChange = () => {}
 }) {
   const safeCount = clamp(candleCount, 1, 12);
 
@@ -92,6 +96,7 @@ export default function BirthdayCake({
   const micStreamRef = useRef(null);
   const micCtxRef = useRef(null);
   const celebratedRef = useRef(false);
+  const chimeTimerRef = useRef(null);
 
   const canvasRef = useRef(null);
   const particlesRef = useRef([]);
@@ -99,6 +104,12 @@ export default function BirthdayCake({
 
   const remaining = litCandles.filter(Boolean).length;
   const allOut = remaining === 0;
+  const isBlowing = holding || micActive;
+
+  useEffect(() => {
+    onAudioPriorityChange(isBlowing ? "blowing" : "idle");
+    return () => onAudioPriorityChange("idle");
+  }, [isBlowing, onAudioPriorityChange]);
 
   const stopMic = useCallback(() => {
     cancelAnimationFrame(micRafRef.current);
@@ -204,18 +215,30 @@ export default function BirthdayCake({
       setIsWindy(false);
       launchConfetti();
       if (chimeEnabled) {
-        playBirthdayChime();
+        onAudioPriorityChange("chime-start");
+        const chimeDuration = playBirthdayChime();
+        if (chimeDuration > 0) {
+          chimeTimerRef.current = window.setTimeout(() => {
+            onAudioPriorityChange("chime-end");
+            chimeTimerRef.current = null;
+          }, chimeDuration);
+        } else {
+          onAudioPriorityChange("chime-end");
+        }
       }
     }
-  }, [allOut, chimeEnabled, launchConfetti, stopMic]);
+  }, [allOut, chimeEnabled, launchConfetti, onAudioPriorityChange, stopMic]);
 
   // Cleanup mic & animations on unmount
   useEffect(() => {
     return () => {
       cancelAnimationFrame(holdRafRef.current);
+      window.clearTimeout(chimeTimerRef.current);
+      onAudioPriorityChange("idle");
+      onAudioPriorityChange("chime-end");
       stopMic();
     };
-  }, [stopMic]);
+  }, [onAudioPriorityChange, stopMic]);
 
   const extinguishCandle = useCallback((index) => {
     setLitCandles((prev) => {
@@ -227,11 +250,15 @@ export default function BirthdayCake({
   }, []);
 
   const extinguishRandomLit = useCallback(() => {
-    const litIndices = litRef.current.reduce((acc, lit, i) => (lit ? [...acc, i] : acc), []);
-    if (!litIndices.length) return;
-    const pick = litIndices[Math.floor(Math.random() * litIndices.length)];
-    extinguishCandle(pick);
-  }, [extinguishCandle]);
+    setLitCandles((prev) => {
+      const litIndices = prev.reduce((acc, lit, i) => (lit ? [...acc, i] : acc), []);
+      if (!litIndices.length) return prev;
+      const pick = litIndices[Math.floor(Math.random() * litIndices.length)];
+      const next = [...prev];
+      next[pick] = false;
+      return next;
+    });
+  }, []);
 
   const relightCandles = () => {
     celebratedRef.current = false;

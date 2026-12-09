@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Heart, Sparkles, ChevronRight, ChevronLeft, Music2,
   Flower2, MailOpen, Stars, RotateCcw,
@@ -72,7 +72,18 @@ function App() {
   const [bouquetBloomed, setBouquetBloomed] = useState(false);
   const [clockNow, setClockNow] = useState(Date.now());
   const audioRef = useRef(null);
+  const audioPriorityRef = useRef({ blowing: false, chime: false });
   const musicInputRef = useRef(null);
+  const handleAudioPriorityChange = useCallback((priority) => {
+    if (priority === "chime-start") audioPriorityRef.current.chime = true;
+    else if (priority === "chime-end") audioPriorityRef.current.chime = false;
+    else audioPriorityRef.current.blowing = priority === "blowing";
+
+    if (!audioRef.current) return;
+    audioRef.current.volume = audioPriorityRef.current.chime
+      ? 0
+      : audioPriorityRef.current.blowing ? 0.2 : 1;
+  }, []);
 
   const [musicUrl, setMusicUrl] = useState(`${import.meta.env.BASE_URL}music/our-song.mp3`);
   const [musicName, setMusicName] = useState("Our Song");
@@ -302,6 +313,7 @@ function App() {
           recipientName={CONFIG.herName}
           onContinue={next}
           onBack={previous}
+          onAudioPriorityChange={handleAudioPriorityChange}
         />
       )}
 
