@@ -65,9 +65,6 @@ function App() {
   const [activeMemory, setActiveMemory] = useState(0);
   const [revealedWishes, setRevealedWishes] = useState([]);
   const [showFinal, setShowFinal] = useState(false);
-  const [musicUrl, setMusicUrl] = useState("");
-  const [musicName, setMusicName] = useState("");
-  const [playing, setPlaying] = useState(false);
   const [extraPage, setExtraPage] = useState("");
   const [quizAnswers, setQuizAnswers] = useState({});
   const [birthdayDate, setBirthdayDate] = useState(() => localStorage.getItem("kajuBirthdayDate") || "");
@@ -77,18 +74,27 @@ function App() {
   const audioRef = useRef(null);
   const musicInputRef = useRef(null);
 
+  const [musicUrl, setMusicUrl] = useState(`${import.meta.env.BASE_URL}music/best-part.mp3`);
+  const [musicName, setMusicName] = useState("Best Part");
+  const [playing, setPlaying] = useState(false);
+
   useEffect(() => {
     const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
+
+  const openBirthdayLetter = () => {
+    setLetterOpen(true);
+    setPlaying(true);
+    next();
+  };
+
   useEffect(() => {
     return () => {
-      if (musicUrl) URL.revokeObjectURL(musicUrl);
+      if (musicUrl?.startsWith("blob:")) URL.revokeObjectURL(musicUrl);
     };
-    // URLs are cleaned up when the component unmounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [musicUrl]);
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -119,7 +125,7 @@ function App() {
   const addMusic = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (musicUrl) URL.revokeObjectURL(musicUrl);
+    if (musicUrl?.startsWith("blob:")) URL.revokeObjectURL(musicUrl);
     const url = URL.createObjectURL(file);
     setMusicUrl(url);
     setMusicName(file.name);
@@ -167,7 +173,7 @@ function App() {
             <span>{playing ? "Pause music" : musicUrl ? "Play music" : "Add music"}</span>
           </button>
           {musicUrl && <button className="icon-button" onClick={() => musicInputRef.current?.click()} aria-label="Change music"><Headphones size={15} /></button>}
-          {musicUrl && <audio ref={audioRef} src={musicUrl} loop onEnded={() => setPlaying(false)} />}
+          {musicUrl && <audio ref={audioRef} src={musicUrl} loop preload="auto" />}
         </div>
       </header>
 
@@ -195,7 +201,7 @@ function App() {
           <p className="script-line">{CONFIG.nickname}, happy birthday</p>
           <div className="bear" role="img" aria-label="Cute teddy bear">🧸</div>
           <p className="hero-copy">{CONFIG.intro}</p>
-          <Envelope onOpen={next} />
+          <Envelope onOpen={openBirthdayLetter} />
           <div className="bottom-note"><Heart size={12} fill="currentColor" /> YOUR DAY, YOUR LITTLE MAGIC <Heart size={12} fill="currentColor" /></div>
         </section>
       )}
@@ -213,7 +219,7 @@ function App() {
               <div className="letter-closed">
                 <MailOpen size={28} strokeWidth={1.3} />
                 <p>There are a few things<br />I want you to know...</p>
-                <button className="pill-button" onClick={() => setLetterOpen(true)}>Read your letter <ChevronRight size={16} /></button>
+                <button className="pill-button" onClick={() => setLetterOpen(true)}>Read your letter 💌 </button>
               </div>
             ) : (
               <div className="letter-content page-enter">
@@ -323,15 +329,15 @@ function App() {
           <p className="section-subtitle">Every lovely story is made from small moments. MY little  small moments with you...❤️♡</p>
           <div className="timeline">
             {[
-              ["The beginning", "The day our story started becoming something special.", "🌷"],
-              ["The little things", "Random conversations, silly jokes, and moments I wish I could replay.", "💌"],
-              ["The smiles", "The memories that remind me how lucky I am to know you.", "🧸"],
-              ["Today and always", "A new birthday, new dreams, and countless beautiful moments still waiting for us.", "💗"]
+              ["The beginning", "Every beautiful story has a beginning, and mine became special the moment you came into my life. I never knew that one person could make ordinary days feel so magical.", "🌷"],
+              ["The little things", "It was never just about the big moments. It was your little gestures, your silly talks, your caring heart, and the tiny things you did that slowly became my favourite memories.", "💌"],
+              ["The smiles", "Your smile became my favourite sight, your laughter became my favourite sound, and every moment spent with you became a reason to smile a little more.", "🧸"],
+              ["Today and always", "I don't know what tomorrow holds, but I know one thing: I want to keep making beautiful memories with you. Today, tomorrow, and in every little moment that comes after.", "💗"]
             ].map(([title, text, emoji], i) => (
               <article className="timeline-item" key={title}><span className="timeline-dot">{emoji}</span><div><span className="timeline-count">CHAPTER 0{i + 1}</span><h3>{title}</h3><p>{text}</p></div></article>
             ))}
           </div>
-          <p className="timeline-note">Replace these captions with your real dates and shared memories. तिमीसँगका हरेक पल खास छन्।</p>
+          <p className="timeline-note">“Maybe our story is made of little moments, but every little moment with you means the whole world to me.” ❤️.</p>
           <button className="pill-button" onClick={closeExtraPage}>Back to our birthday surprise <ChevronRight size={16} /></button>
         </section>
       )}
@@ -438,7 +444,7 @@ function App() {
           {secretOpen && (
             <article className="secret-note page-enter">
               <div className="final-sticker">💌</div>
-              <p>Even on the most ordinary days, you are someone worth celebrating. I hope you always find reasons to smile, courage to follow your dreams, and people who remind you how precious you are.</p>
+              <p>I may not make every day perfect for you, but I hope life brings you endless reasons to smile, the courage to chase every dream, and the happiness you deserve. And whenever you forget how special you are, remember that you are deeply precious, truly extraordinary, and make someone's world more beautiful simply by being in it. ❤️</p>
               <p className="script-line">तिमी मेरो लागि धेरै खास छौ। ♡</p>
               <p className="signature">With love, always,<br /><span>{CONFIG.yourName}</span></p>
             </article>
@@ -448,8 +454,8 @@ function App() {
       )}
 
       <footer className="footer">
-        <span>made with <Heart size={11} fill="currentColor" /> just for you</span>
-        <span>तिमी खास छौ · you are special ♡</span>
+        <span>made with <Heart size={11} fill="currentColor" /> just for you madam ji  ❤️🫶🏻</span>
+        <span>तिमी खास छौ · you are so special ♡</span>
       </footer>
     </main>
   );
