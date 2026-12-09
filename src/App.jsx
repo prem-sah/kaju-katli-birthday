@@ -74,8 +74,8 @@ function App() {
   const audioRef = useRef(null);
   const musicInputRef = useRef(null);
 
-  const [musicUrl, setMusicUrl] = useState(`${import.meta.env.BASE_URL}music/best-part.mp3`);
-  const [musicName, setMusicName] = useState("Best Part");
+  const [musicUrl, setMusicUrl] = useState(`${import.meta.env.BASE_URL}music/our-song.mp3`);
+  const [musicName, setMusicName] = useState("Our Song");
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -86,7 +86,16 @@ function App() {
 
   const openBirthdayLetter = () => {
     setLetterOpen(true);
-    setPlaying(true);
+    if (musicUrl) {
+      const playPromise = audioRef.current?.play();
+      if (playPromise) {
+        playPromise
+          .then(() => setPlaying(true))
+          .catch(() => setPlaying(false));
+      } else {
+        setPlaying(true);
+      }
+    }
     next();
   };
 
